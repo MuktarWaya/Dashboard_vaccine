@@ -113,6 +113,27 @@ describe("public dashboard model", () => {
     expect(JSON.stringify(model)).not.toContain("rowNumber");
   });
 
+  it("keeps public JSON free of child and operational field names", () => {
+    const model = buildPublicDashboardModel({
+      now: "2026-06-02T08:00:00+07:00",
+      serviceUnits,
+      baselineBatches: [
+        batch({
+          batchId: "private-source",
+          serviceUnitCode: "09940",
+          state: "REJECTED",
+          rowCount: 1,
+          issues: [{ rowNumber: 2, field: "cid", code: "INVALID_CID", message: "เลข CID ไม่ถูกต้อง" }],
+        }),
+      ],
+    });
+    const publicJson = JSON.stringify(model);
+
+    ["cid", "CID", "record_json", "firstName", "lastName", "houseNumber", "primaryVhvName", "rowNumber", "เลข CID ไม่ถูกต้อง"].forEach(
+      (forbidden) => expect(publicJson).not.toContain(forbidden),
+    );
+  });
+
   it("only allows message on vaccine progress", () => {
     const model = buildPublicDashboardModel({
       now: "2026-06-02T08:00:00+07:00",
