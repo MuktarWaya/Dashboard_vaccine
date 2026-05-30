@@ -1,5 +1,6 @@
 import type { BaselineBatch } from "./domain/baseline";
 import { acceptedBaselineDuplicateIssues } from "./domain/baselineExistingDuplicate";
+import { buildPublicDashboardModel } from "./domain/publicDashboard";
 import { validateBaselineRows } from "./domain/validateBaseline";
 import { assertBaselineAction, type BaselineActor } from "./features/baseline/baselineAccess";
 import {
@@ -12,6 +13,12 @@ export const DISTRICT_SERVICE_UNIT_TOTAL = 14;
 
 export function applicationInfo() {
   return { application: "Dashboard Vaccine", capability: "baseline-registry", version: "0.1.0" } as const;
+}
+
+type AppsScriptGetEvent = { parameter?: Record<string, string | undefined> };
+
+export function publicDashboardPageForRequest(event?: AppsScriptGetEvent): "publicDashboard" | "adminBaseline" {
+  return event?.parameter?.page === "staff" ? "adminBaseline" : "publicDashboard";
 }
 
 function repository(): SheetsBaselineRepository {
@@ -142,8 +149,21 @@ function getBaselineAdminModel() {
   };
 }
 
-function doGet(): GoogleAppsScript.HTML.HtmlOutput {
-  return HtmlService.createHtmlOutputFromFile("adminBaseline").setTitle("Dashboard Vaccine - ทะเบียนตั้งต้น");
+function getPublicDashboardModel() {
+  const repo = repository();
+  return buildPublicDashboardModel({
+    now: new Date().toISOString(),
+    serviceUnits: repo.listActiveServiceUnits(),
+    baselineBatches: repo.listBatches(),
+  });
+}
+
+function doGet(event?: AppsScriptGetEvent): GoogleAppsScript.HTML.HtmlOutput {
+  const page = publicDashboardPageForRequest(event);
+  const title = page === "publicDashboard"
+    ? "Dashboard Vaccine - ภาพรวมผู้บริหาร"
+    : "Dashboard Vaccine - ทะเบียนตั้งต้น";
+  return HtmlService.createHtmlOutputFromFile(page).setTitle(title);
 }
 
 Object.assign(globalThis, {
@@ -153,4 +173,5 @@ Object.assign(globalThis, {
   approveBaselineBatch,
   confirmBaselineBatch,
   getBaselineAdminModel,
+  getPublicDashboardModel,
 });

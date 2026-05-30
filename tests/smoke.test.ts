@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applicationInfo, DISTRICT_SERVICE_UNIT_TOTAL } from "../src/main";
+import { applicationInfo, DISTRICT_SERVICE_UNIT_TOTAL, publicDashboardPageForRequest } from "../src/main";
 
 describe("Dashboard Vaccine scaffold", () => {
   it("identifies the baseline registry capability", () => {
@@ -13,5 +13,14 @@ describe("Dashboard Vaccine scaffold", () => {
 
   it("keeps baseline coverage denominator district-wide during one-unit dry runs", () => {
     expect(DISTRICT_SERVICE_UNIT_TOTAL).toBe(14);
+  });
+
+  it("uses the public dashboard as the default web app page", () => {
+    expect(publicDashboardPageForRequest()).toBe("publicDashboard");
+    expect(publicDashboardPageForRequest({ parameter: {} })).toBe("publicDashboard");
+  });
+
+  it("routes staff users to the operational baseline page", () => {
+    expect(publicDashboardPageForRequest({ parameter: { page: "staff" } })).toBe("adminBaseline");
   });
 });
