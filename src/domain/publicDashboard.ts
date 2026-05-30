@@ -72,7 +72,7 @@ export function buildPublicDashboardModel(input: BuildPublicDashboardModelInput)
 }
 
 export function publicDashboardContainsForbiddenKeys(value: unknown): boolean {
-  return containsForbiddenKey(value, new Set(PUBLIC_DASHBOARD_FORBIDDEN_KEYS));
+  return containsForbiddenKey(value, new Set(PUBLIC_DASHBOARD_FORBIDDEN_KEYS), []);
 }
 
 function buildDataQualityUnit(unit: PublicServiceUnit, batches: BaselineBatch[]): PublicDataQualityUnit {
@@ -119,19 +119,20 @@ function timestampOf(batch: BaselineBatch): string {
   return batch.confirmedAt ?? batch.approvedAt ?? batch.stagedAt;
 }
 
-function containsForbiddenKey(value: unknown, forbidden: ReadonlySet<string>): boolean {
+function containsForbiddenKey(value: unknown, forbidden: ReadonlySet<string>, path: string[]): boolean {
   if (Array.isArray(value)) {
-    return value.some((item) => containsForbiddenKey(item, forbidden));
+    return value.some((item) => containsForbiddenKey(item, forbidden, path));
   }
   if (!value || typeof value !== "object") {
     return false;
   }
-  const record = value as Record<string, unknown>;
   return Object.entries(value as Record<string, unknown>).some(
-    ([key, nested]) => (forbidden.has(key) && !isPublicProgressMessage(key, record)) || containsForbiddenKey(nested, forbidden),
+    ([key, nested]) =>
+      (forbidden.has(key) && !isAllowedPublicDashboardPath([...path, key])) ||
+      containsForbiddenKey(nested, forbidden, [...path, key]),
   );
 }
 
-function isPublicProgressMessage(key: string, record: Record<string, unknown>): boolean {
-  return key === "message" && record.state === "NOT_READY";
+function isAllowedPublicDashboardPath(path: string[]): boolean {
+  return path.length === 2 && path[0] === "vaccineProgress" && path[1] === "message";
 }

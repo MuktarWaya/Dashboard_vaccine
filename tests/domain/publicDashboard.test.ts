@@ -112,4 +112,15 @@ describe("public dashboard model", () => {
     expect(JSON.stringify(model)).not.toContain("bad cid");
     expect(JSON.stringify(model)).not.toContain("rowNumber");
   });
+
+  it("only allows message on vaccine progress", () => {
+    const model = buildPublicDashboardModel({
+      now: "2026-06-02T08:00:00+07:00",
+      serviceUnits,
+      baselineBatches: [],
+    });
+
+    expect(publicDashboardContainsForbiddenKeys({ state: "NOT_READY", message: "bad cid" })).toBe(true);
+    expect(publicDashboardContainsForbiddenKeys(model)).toBe(false);
+  });
 });
