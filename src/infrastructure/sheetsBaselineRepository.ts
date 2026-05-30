@@ -189,6 +189,27 @@ export class SheetsBaselineRepository implements BaselineRepository {
     );
   }
 
+  listActiveServiceUnits(): { serviceUnitCode: string; serviceUnitName: string }[] {
+    const sheet = this.spreadsheet.getSheetByName(TABLES.CFG_SERVICE_UNITS);
+    if (!sheet) {
+      throw new Error("Service unit configuration is missing");
+    }
+
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) {
+      return [];
+    }
+
+    return sheet
+      .getRange(2, 1, lastRow - 1, 3)
+      .getValues()
+      .filter((row) => String(row[2]).trim().toUpperCase() === "TRUE")
+      .map((row) => ({
+        serviceUnitCode: String(row[0]).trim(),
+        serviceUnitName: String(row[1]).trim() || String(row[0]).trim(),
+      }));
+  }
+
   getAcceptedBaselineCids(): Set<string> {
     const acceptedBatchIds = new Set(
       this.listBatches()
