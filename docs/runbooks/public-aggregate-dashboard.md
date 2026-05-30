@@ -9,7 +9,9 @@ The default Google Apps Script web app URL opens the non-login public aggregate 
 
 ## Deployment Settings
 
-The Apps Script web app must run as the deploying user and allow anonymous access:
+Use two deployments so the public URL cannot call staff operations.
+
+The public aggregate web app must run as the deploying user and allow anonymous access. Build it with `npm run build` and use `appsscript.json`:
 
 ```json
 {
@@ -20,7 +22,30 @@ The Apps Script web app must run as the deploying user and allow anonymous acces
 }
 ```
 
-Staff operations still enforce their own role checks after the staff page loads.
+Set Script Properties for the public deployment:
+
+```text
+DASHBOARD_DEPLOYMENT_MODE=PUBLIC
+```
+
+The staff web app must run as the accessing user and stay domain-restricted. Build it with `npm run build:staff` and use `appsscript.staff.json`:
+
+```json
+{
+  "webapp": {
+    "executeAs": "USER_ACCESSING",
+    "access": "DOMAIN"
+  }
+}
+```
+
+Set Script Properties for the staff deployment:
+
+```text
+DASHBOARD_DEPLOYMENT_MODE=STAFF
+```
+
+Staff operations still enforce their own role checks after the staff page loads. In public mode, only `doGet` and `getPublicDashboardModel` are exposed to `google.script.run`; staff import, approval, confirmation, provisioning, and admin-model functions are not assigned to the public server surface.
 
 ## Public Data Rules
 
@@ -40,9 +65,10 @@ Run:
 npm install
 npm test
 npm run build
+npm run build:staff
 ```
 
-Confirm `dist/publicDashboard.html` exists before running `npm run push`.
+Confirm `dist/publicDashboard.html`, `dist/staffAccess.html`, and `dist/adminBaseline.html` exist before running `npm run push` for the target deployment.
 
 In a Codex worktree on Google Drive, `npm install` can be slow or fail to finish. If dependencies are unavailable but the main checkout already has them, use a temporary dependency path for build verification:
 

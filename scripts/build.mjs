@@ -3,6 +3,7 @@ import { copyFile, mkdir } from "node:fs/promises";
 
 const require = createRequire(import.meta.url);
 const { build } = require("esbuild");
+const staffMode = process.argv.includes("--staff");
 
 await mkdir("dist", { recursive: true });
 
@@ -17,6 +18,7 @@ await build({
   },
 });
 
-await copyFile("appsscript.json", "dist/appsscript.json");
+await copyFile(staffMode ? "appsscript.staff.json" : "appsscript.json", "dist/appsscript.json");
 await copyFile("src/ui/adminBaseline.html", "dist/adminBaseline.html");
 await copyFile("src/ui/publicDashboard.html", "dist/publicDashboard.html");
+await copyFile("src/ui/staffAccess.html", "dist/staffAccess.html");

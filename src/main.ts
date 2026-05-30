@@ -16,9 +16,31 @@ export function applicationInfo() {
 }
 
 type AppsScriptGetEvent = { parameter?: Record<string, string | undefined> };
+export type DeploymentMode = "PUBLIC" | "STAFF";
 
-export function publicDashboardPageForRequest(event?: AppsScriptGetEvent): "publicDashboard" | "adminBaseline" {
-  return event?.parameter?.page === "staff" ? "adminBaseline" : "publicDashboard";
+const PUBLIC_SERVER_FUNCTIONS = ["doGet", "getPublicDashboardModel"] as const;
+const STAFF_SERVER_FUNCTIONS = [
+  "doGet",
+  "provisionBaselineTables",
+  "stageBaselineRows",
+  "approveBaselineBatch",
+  "confirmBaselineBatch",
+  "getBaselineAdminModel",
+] as const;
+
+export function publicDashboardPageForRequest(
+  event?: AppsScriptGetEvent,
+  mode: DeploymentMode = "PUBLIC",
+): "publicDashboard" | "adminBaseline" | "staffAccess" {
+  if (event?.parameter?.page !== "staff") {
+    return "publicDashboard";
+  }
+
+  return mode === "STAFF" ? "adminBaseline" : "staffAccess";
+}
+
+export function exposedServerFunctionNames(mode: DeploymentMode): readonly string[] {
+  return mode === "STAFF" ? STAFF_SERVER_FUNCTIONS : PUBLIC_SERVER_FUNCTIONS;
 }
 
 function repository(): SheetsBaselineRepository {
@@ -158,15 +180,20 @@ function getPublicDashboardModel() {
   });
 }
 
+function deploymentMode(): DeploymentMode {
+  const mode = PropertiesService.getScriptProperties().getProperty("DASHBOARD_DEPLOYMENT_MODE");
+  return mode === "STAFF" ? "STAFF" : "PUBLIC";
+}
+
 function doGet(event?: AppsScriptGetEvent): GoogleAppsScript.HTML.HtmlOutput {
-  const page = publicDashboardPageForRequest(event);
+  const page = publicDashboardPageForRequest(event, deploymentMode());
   const title = page === "publicDashboard"
     ? "Dashboard Vaccine - ภาพรวมผู้บริหาร"
     : "Dashboard Vaccine - ทะเบียนตั้งต้น";
   return HtmlService.createHtmlOutputFromFile(page).setTitle(title);
 }
 
-Object.assign(globalThis, {
+const serverFunctions = {
   doGet,
   provisionBaselineTables,
   stageBaselineRows,
@@ -174,4 +201,12 @@ Object.assign(globalThis, {
   confirmBaselineBatch,
   getBaselineAdminModel,
   getPublicDashboardModel,
-});
+} as const;
+
+export function serverFunctionMap(mode: DeploymentMode): Record<string, unknown> {
+  return Object.fromEntries(exposedServerFunctionNames(mode).map((name) => [name, serverFunctions[name]]));
+}
+
+if ("PropertiesService" in globalThis) {
+  Object.assign(globalThis, serverFunctionMap(deploymentMode()));
+}
