@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard Vaccine - ภาพรวมผู้บริหาร</title>
+    <style>
+      :root {
+        --paper: #fbf7ef;
+        --surface: #fffdf8;
+        --line: #eadcc8;
+        --ink: #2b2a26;
+        --muted: #75695f;
+        --maroon: #772f3f;
+        --green: #2f5d50;
+        --gold: #d7a85c;
+        --amber-soft: #fff3df;
+        --danger: #9f2d3d;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Tahoma, "Noto Sans Thai", sans-serif;
+        font-size: 15px;
+      }
+
+      .shell {
+        width: min(1180px, calc(100% - 28px));
+        margin: 0 auto;
+        padding: 18px 0 32px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 18px;
+      }
+
+      .eyebrow {
+        color: var(--maroon);
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+
+      h1 {
+        margin: 0;
+        color: var(--green);
+        font-size: clamp(24px, 4vw, 38px);
+        line-height: 1.15;
+        letter-spacing: 0;
+      }
+
+      .staff-link {
+        flex: 0 0 auto;
+        border: 0;
+        border-radius: 6px;
+        background: var(--green);
+        color: white;
+        padding: 10px 14px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin: 4px 0 16px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .tab {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--muted);
+        padding: 10px 14px;
+        font: inherit;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .tab[aria-selected="true"] {
+        border-color: var(--maroon);
+        background: var(--maroon);
+        color: white;
+      }
+
+      .panel { display: none; }
+      .panel.active { display: block; }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .metric,
+      .section {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--surface);
+      }
+
+      .metric {
+        min-height: 102px;
+        padding: 14px;
+      }
+
+      .metric-label {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+        margin-bottom: 8px;
+      }
+
+      .metric-value {
+        color: var(--green);
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1.1;
+      }
+
+      .metric-value.warn { color: var(--gold); }
+      .metric-value.danger { color: var(--maroon); }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.35fr .65fr;
+        gap: 12px;
+      }
+
+      .section {
+        padding: 14px;
+        overflow: hidden;
+      }
+
+      .section h2 {
+        margin: 0 0 10px;
+        font-size: 17px;
+        color: var(--ink);
+      }
+
+      .empty-state {
+        display: grid;
+        min-height: 230px;
+        place-items: center;
+        border: 1px dashed var(--gold);
+        border-radius: 6px;
+        background: var(--amber-soft);
+        color: var(--muted);
+        text-align: center;
+        padding: 24px;
+        line-height: 1.6;
+      }
+
+      .table-wrap { overflow-x: auto; }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 760px;
+      }
+
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .status-pill {
+        display: inline-block;
+        border-radius: 999px;
+        background: var(--amber-soft);
+        color: var(--maroon);
+        padding: 4px 9px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .note {
+        border-left: 4px solid var(--gold);
+        background: var(--amber-soft);
+        color: var(--muted);
+        padding: 12px;
+        border-radius: 0 6px 6px 0;
+        line-height: 1.55;
+      }
+
+      .message {
+        min-height: 24px;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+
+      .error { color: var(--danger); }
+
+      @media (max-width: 860px) {
+        .topbar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid { grid-template-columns: 1fr; }
+      }
+
+      @media (max-width: 520px) {
+        .shell { width: min(100% - 18px, 1180px); }
+        .cards { grid-template-columns: 1fr; }
+        .staff-link {
+          width: 100%;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">พชอ.มายอ / Dashboard Vaccine</div>
+          <h1>ภาพรวมการติดตามวัคซีนเด็ก</h1>
+        </div>
+        <a class="staff-link" href="?page=staff">เข้าสู่ระบบเจ้าหน้าที่</a>
+      </header>
+
+      <nav class="tabs" aria-label="แดชบอร์ด">
+        <button class="tab" type="button" data-tab="progress" aria-selected="true">ความก้าวหน้าวัคซีน</button>
+        <button class="tab" type="button" data-tab="quality" aria-selected="false">คุณภาพข้อมูล</button>
+      </nav>
+
+      <p id="message" class="message" role="status">กำลังโหลดข้อมูลล่าสุด...</p>
+
+      <section id="progressPanel" class="panel active">
+        <div class="cards">
+          <article class="metric"><div class="metric-label">ได้รับวัคซีนตามเกณฑ์</div><div class="metric-value">--</div></article>
+          <article class="metric"><div class="metric-label">ล่าช้าเดือนนี้</div><div class="metric-value warn">--</div></article>
+          <article class="metric"><div class="metric-label">ล่าช้าลดลงจากเดือนก่อน</div><div class="metric-value">--</div></article>
+          <article class="metric"><div class="metric-label">ปฏิเสธการฉีด</div><div class="metric-value danger">--</div></article>
+        </div>
+        <div class="grid">
+          <section class="section">
+            <h2>สัดส่วนสถานะวัคซีนตามหน่วยบริการ 14 แห่ง</h2>
+            <div class="empty-state" id="progressEmpty">กำลังเตรียมข้อมูลรายเดือน</div>
+          </section>
+          <aside class="section">
+            <h2>ข้อสังเกต</h2>
+            <div class="note">เมื่อข้อมูลรายเดือนพร้อม หน้านี้จะแสดงเฉพาะข้อมูลรวมระดับอำเภอและระดับหน่วยบริการ โดยไม่แสดงข้อมูลรายบุคคลหรือรายละเอียดปฏิบัติงานภายใน</div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="qualityPanel" class="panel">
+        <div class="cards">
+          <article class="metric"><div class="metric-label">หน่วยบริการยืนยันแล้ว</div><div class="metric-value" id="confirmedUnits">--</div></article>
+          <article class="metric"><div class="metric-label">จำนวนในฐานยืนยันแล้ว</div><div class="metric-value" id="confirmedChildren">--</div></article>
+          <article class="metric"><div class="metric-label">จำนวนชั่วคราว/รอรับรอง</div><div class="metric-value warn" id="provisionalChildren">--</div></article>
+          <article class="metric"><div class="metric-label">หน่วยที่ต้องติดตาม</div><div class="metric-value danger" id="unitsNeedingFollowUp">--</div></article>
+        </div>
+        <section class="section">
+          <h2>สถานะข้อมูลทะเบียนตั้งต้นรายหน่วยบริการ</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>หน่วยบริการ</th>
+                  <th>สถานะทะเบียนตั้งต้น</th>
+                  <th>ยืนยันแล้ว</th>
+                  <th>ชั่วคราว</th>
+                  <th>ประเด็นค้าง</th>
+                  <th>อัปเดตล่าสุด</th>
+                </tr>
+              </thead>
+              <tbody id="qualityRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      var STATUS_LABELS = {
+        "เธขเธฑเธเนเธกเนเธชเนเธเธเนเธญเธกเธนเธฅ": "ยังไม่ส่งข้อมูล",
+        "เธฃเธญเธ•เธฃเธงเธเธฃเธฑเธ": "รอตรวจรับ",
+        "เธฃเธญเธซเธเนเธงเธขเธเธฃเธดเธเธฒเธฃเธฃเธฑเธเธฃเธญเธ": "รอหน่วยบริการรับรอง",
+        "เธขเธทเธเธขเธฑเธเนเธฅเนเธง": "ยืนยันแล้ว",
+        "เธกเธตเธเธฃเธฐเน€เธ”เนเธเธ•เนเธญเธเนเธเน": "มีประเด็นต้องแก้",
+      };
+
+      var PROGRESS_MESSAGES = {
+        "เธเธณเธฅเธฑเธเน€เธ•เธฃเธตเธขเธกเธเนเธญเธกเธนเธฅเธฃเธฒเธขเน€เธ”เธทเธญเธ": "กำลังเตรียมข้อมูลรายเดือน",
+      };
+
+      function text(value) {
+        return value == null || value === "" ? "-" : String(value);
+      }
+
+      function numberText(value) {
+        return new Intl.NumberFormat("th-TH").format(Number(value || 0));
+      }
+
+      function dateText(value) {
+        if (!value) {
+          return "-";
+        }
+        var date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+          return text(value);
+        }
+        return new Intl.DateTimeFormat("th-TH", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(date);
+      }
+
+      function publicStatus(value) {
+        return STATUS_LABELS[value] || text(value);
+      }
+
+      function progressMessage(value) {
+        return PROGRESS_MESSAGES[value] || text(value);
+      }
+
+      function setMessage(value, isError) {
+        var message = document.getElementById("message");
+        message.textContent = text(value);
+        message.className = isError ? "message error" : "message";
+      }
+
+      function switchTab(name) {
+        document.querySelectorAll(".tab").forEach(function (tab) {
+          tab.setAttribute("aria-selected", tab.dataset.tab === name ? "true" : "false");
+        });
+        document.getElementById("progressPanel").classList.toggle("active", name === "progress");
+        document.getElementById("qualityPanel").classList.toggle("active", name === "quality");
+      }
+
+      function appendCell(row, value) {
+        var cell = document.createElement("td");
+        cell.textContent = text(value);
+        row.appendChild(cell);
+      }
+
+      function renderQuality(dataQuality) {
+        document.getElementById("confirmedUnits").textContent =
+          numberText(dataQuality.confirmedUnits) + " / " + numberText(dataQuality.totalUnits);
+        document.getElementById("confirmedChildren").textContent = numberText(dataQuality.confirmedChildren);
+        document.getElementById("provisionalChildren").textContent = numberText(dataQuality.provisionalChildren);
+        document.getElementById("unitsNeedingFollowUp").textContent = numberText(dataQuality.unitsNeedingFollowUp);
+
+        var body = document.getElementById("qualityRows");
+        body.textContent = "";
+        (dataQuality.serviceUnits || []).forEach(function (unit) {
+          var row = document.createElement("tr");
+          appendCell(row, unit.serviceUnitCode + " " + unit.serviceUnitName);
+          var status = document.createElement("td");
+          var pill = document.createElement("span");
+          pill.className = "status-pill";
+          pill.textContent = publicStatus(unit.baselineStatus);
+          status.appendChild(pill);
+          row.appendChild(status);
+          appendCell(row, numberText(unit.confirmedChildren));
+          appendCell(row, numberText(unit.provisionalChildren));
+          appendCell(row, numberText(unit.pendingIssueCount));
+          appendCell(row, dateText(unit.lastUpdatedAt));
+          body.appendChild(row);
+        });
+      }
+
+      function render(model) {
+        var vaccineProgress = model.vaccineProgress || {};
+        document.getElementById("progressEmpty").textContent =
+          vaccineProgress.message ? progressMessage(vaccineProgress.message) : "กำลังเตรียมข้อมูลรายเดือน";
+        renderQuality(model.dataQuality || { serviceUnits: [] });
+        setMessage("ข้อมูลล่าสุด: " + dateText(model.lastUpdatedAt), false);
+      }
+
+      function endpointError(error) {
+        setMessage(error && error.message ? error.message : error, true);
+      }
+
+      document.querySelectorAll(".tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          switchTab(tab.dataset.tab);
+        });
+      });
+
+      google.script.run
+        .withFailureHandler(endpointError)
+        .withSuccessHandler(render)
+        .getPublicDashboardModel();
+    </script>
+  </body>
+</html>
