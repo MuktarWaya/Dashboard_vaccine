@@ -134,6 +134,41 @@ describe("public dashboard model", () => {
     );
   });
 
+  it("keeps confirmed baseline counts when a later rejected batch needs follow-up", () => {
+    const model = buildPublicDashboardModel({
+      now: "2026-06-03T08:00:00+07:00",
+      serviceUnits: [serviceUnits[0]],
+      baselineBatches: [
+        batch({
+          batchId: "confirmed",
+          serviceUnitCode: "09940",
+          state: "UNIT_CONFIRMED",
+          rowCount: 100,
+          confirmedAt: "2026-06-02T07:00:00+07:00",
+        }),
+        batch({
+          batchId: "rejected-later",
+          serviceUnitCode: "09940",
+          state: "REJECTED",
+          rowCount: 12,
+          issues: [{ rowNumber: 2, field: "cid", code: "INVALID_CID", message: "bad cid" }],
+          stagedAt: "2026-06-03T07:00:00+07:00",
+        }),
+      ],
+    });
+
+    expect(model.dataQuality.confirmedUnits).toBe(1);
+    expect(model.dataQuality.confirmedChildren).toBe(100);
+    expect(model.dataQuality.unitsNeedingFollowUp).toBe(1);
+    expect(model.dataQuality.serviceUnits[0]).toMatchObject({
+      baselineStatus: "มีประเด็นต้องแก้",
+      confirmedChildren: 100,
+      provisionalChildren: 0,
+      pendingIssueCount: 1,
+      lastUpdatedAt: "2026-06-03T07:00:00+07:00",
+    });
+  });
+
   it("only allows message on vaccine progress", () => {
     const model = buildPublicDashboardModel({
       now: "2026-06-02T08:00:00+07:00",

@@ -61,7 +61,7 @@ export function buildPublicDashboardModel(input: BuildPublicDashboardModelInput)
       message: "กำลังเตรียมข้อมูลรายเดือน",
     },
     dataQuality: {
-      confirmedUnits: units.filter((unit) => unit.baselineStatus === "ยืนยันแล้ว").length,
+      confirmedUnits: units.filter((unit) => unit.confirmedChildren > 0).length,
       totalUnits: input.serviceUnits.length,
       confirmedChildren: units.reduce((sum, unit) => sum + unit.confirmedChildren, 0),
       provisionalChildren: units.reduce((sum, unit) => sum + unit.provisionalChildren, 0),
@@ -80,6 +80,8 @@ function buildDataQualityUnit(unit: PublicServiceUnit, batches: BaselineBatch[])
     .filter((batch) => batch.serviceUnitCode === unit.serviceUnitCode)
     .sort((left, right) => timestampOf(right).localeCompare(timestampOf(left)));
   const latest = unitBatches[0];
+  const confirmed = unitBatches.find((batch) => batch.state === "UNIT_CONFIRMED");
+  const provisional = confirmed ? undefined : unitBatches.find((batch) => batch.state === "DISTRICT_APPROVED");
 
   if (!latest) {
     return {
@@ -95,8 +97,8 @@ function buildDataQualityUnit(unit: PublicServiceUnit, batches: BaselineBatch[])
   return {
     ...unit,
     baselineStatus: statusOf(latest),
-    confirmedChildren: latest.state === "UNIT_CONFIRMED" ? latest.rowCount : 0,
-    provisionalChildren: latest.state === "DISTRICT_APPROVED" ? latest.rowCount : 0,
+    confirmedChildren: confirmed?.rowCount ?? 0,
+    provisionalChildren: provisional?.rowCount ?? 0,
     pendingIssueCount: latest.issues.length,
     lastUpdatedAt: timestampOf(latest),
   };

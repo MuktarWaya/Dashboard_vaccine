@@ -298,18 +298,6 @@
     </main>
 
     <script>
-      var STATUS_LABELS = {
-        "เธขเธฑเธเนเธกเนเธชเนเธเธเนเธญเธกเธนเธฅ": "ยังไม่ส่งข้อมูล",
-        "เธฃเธญเธ•เธฃเธงเธเธฃเธฑเธ": "รอตรวจรับ",
-        "เธฃเธญเธซเธเนเธงเธขเธเธฃเธดเธเธฒเธฃเธฃเธฑเธเธฃเธญเธ": "รอหน่วยบริการรับรอง",
-        "เธขเธทเธเธขเธฑเธเนเธฅเนเธง": "ยืนยันแล้ว",
-        "เธกเธตเธเธฃเธฐเน€เธ”เนเธเธ•เนเธญเธเนเธเน": "มีประเด็นต้องแก้",
-      };
-
-      var PROGRESS_MESSAGES = {
-        "เธเธณเธฅเธฑเธเน€เธ•เธฃเธตเธขเธกเธเนเธญเธกเธนเธฅเธฃเธฒเธขเน€เธ”เธทเธญเธ": "กำลังเตรียมข้อมูลรายเดือน",
-      };
-
       function text(value) {
         return value == null || value === "" ? "-" : String(value);
       }
@@ -330,14 +318,6 @@
           dateStyle: "medium",
           timeStyle: "short",
         }).format(date);
-      }
-
-      function publicStatus(value) {
-        return STATUS_LABELS[value] || text(value);
-      }
-
-      function progressMessage(value) {
-        return PROGRESS_MESSAGES[value] || text(value);
       }
 
       function setMessage(value, isError) {
@@ -375,7 +355,7 @@
           var status = document.createElement("td");
           var pill = document.createElement("span");
           pill.className = "status-pill";
-          pill.textContent = publicStatus(unit.baselineStatus);
+          pill.textContent = text(unit.baselineStatus);
           status.appendChild(pill);
           row.appendChild(status);
           appendCell(row, numberText(unit.confirmedChildren));
@@ -389,7 +369,7 @@
       function render(model) {
         var vaccineProgress = model.vaccineProgress || {};
         document.getElementById("progressEmpty").textContent =
-          vaccineProgress.message ? progressMessage(vaccineProgress.message) : "กำลังเตรียมข้อมูลรายเดือน";
+          vaccineProgress.message ? text(vaccineProgress.message) : "กำลังเตรียมข้อมูลรายเดือน";
         renderQuality(model.dataQuality || { serviceUnits: [] });
         setMessage("ข้อมูลล่าสุด: " + dateText(model.lastUpdatedAt), false);
       }
