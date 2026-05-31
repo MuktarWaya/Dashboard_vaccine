@@ -204,6 +204,18 @@ describe("SheetsBaselineRepository", () => {
     expect(repository.getApprovedServiceUnitCodes()).toEqual(new Set(["95001"]));
   });
 
+  it("lists active service units for public aggregate reporting", () => {
+    const { repository, spreadsheet } = fakeRepository();
+    spreadsheet.getSheetByName(TABLES.CFG_SERVICE_UNITS)?.appendRow([" 09940 ", " รพ.สต.บ้านหนึ่ง ", " true "]);
+    spreadsheet.getSheetByName(TABLES.CFG_SERVICE_UNITS)?.appendRow(["09941", "รพ.สต.บ้านสอง", "TRUE"]);
+    spreadsheet.getSheetByName(TABLES.CFG_SERVICE_UNITS)?.appendRow(["09942", "inactive", "FALSE"]);
+
+    expect(repository.listActiveServiceUnits()).toEqual([
+      { serviceUnitCode: "09940", serviceUnitName: "รพ.สต.บ้านหนึ่ง" },
+      { serviceUnitCode: "09941", serviceUnitName: "รพ.สต.บ้านสอง" },
+    ]);
+  });
+
   it("returns CIDs only from staged or registry rows attached to non-rejected batches", () => {
     const { repository } = fakeRepository();
     repository.saveBatch({ ...approvedBatch("validated"), state: "VALIDATED" });

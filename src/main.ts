@@ -1,5 +1,6 @@
 import type { BaselineBatch } from "./domain/baseline";
 import { acceptedBaselineDuplicateIssues } from "./domain/baselineExistingDuplicate";
+import { buildPublicDashboardModel } from "./domain/publicDashboard";
 import { validateBaselineRows } from "./domain/validateBaseline";
 import { assertBaselineAction, type BaselineActor } from "./features/baseline/baselineAccess";
 import {
@@ -12,6 +13,39 @@ export const DISTRICT_SERVICE_UNIT_TOTAL = 14;
 
 export function applicationInfo() {
   return { application: "Dashboard Vaccine", capability: "baseline-registry", version: "0.1.0" } as const;
+}
+
+type AppsScriptGetEvent = { parameter?: Record<string, string | undefined> };
+export type DeploymentMode = "PUBLIC" | "STAFF";
+declare const __DASHBOARD_DEPLOYMENT_MODE__: DeploymentMode;
+
+const PUBLIC_SERVER_FUNCTIONS = ["doGet", "getPublicDashboardModel"] as const;
+const STAFF_SERVER_FUNCTIONS = [
+  "doGet",
+  "provisionBaselineTables",
+  "stageBaselineRows",
+  "approveBaselineBatch",
+  "confirmBaselineBatch",
+  "getBaselineAdminModel",
+] as const;
+
+export function publicDashboardPageForRequest(
+  event?: AppsScriptGetEvent,
+  mode: DeploymentMode = "PUBLIC",
+): "publicDashboard" | "adminBaseline" | "staffAccess" {
+  if (mode === "STAFF") {
+    return "adminBaseline";
+  }
+
+  if (event?.parameter?.page !== "staff") {
+    return "publicDashboard";
+  }
+
+  return "staffAccess";
+}
+
+export function exposedServerFunctionNames(mode: DeploymentMode): readonly string[] {
+  return mode === "STAFF" ? STAFF_SERVER_FUNCTIONS : PUBLIC_SERVER_FUNCTIONS;
 }
 
 function repository(): SheetsBaselineRepository {
@@ -142,15 +176,41 @@ function getBaselineAdminModel() {
   };
 }
 
-function doGet(): GoogleAppsScript.HTML.HtmlOutput {
-  return HtmlService.createHtmlOutputFromFile("adminBaseline").setTitle("Dashboard Vaccine - ทะเบียนตั้งต้น");
+function getPublicDashboardModel() {
+  const repo = repository();
+  return buildPublicDashboardModel({
+    now: new Date().toISOString(),
+    serviceUnits: repo.listActiveServiceUnits(),
+    baselineBatches: repo.listBatches(),
+  });
 }
 
-Object.assign(globalThis, {
+function deploymentMode(): DeploymentMode {
+  return typeof __DASHBOARD_DEPLOYMENT_MODE__ !== "undefined" && __DASHBOARD_DEPLOYMENT_MODE__ === "STAFF"
+    ? "STAFF"
+    : "PUBLIC";
+}
+
+function doGet(event?: AppsScriptGetEvent): GoogleAppsScript.HTML.HtmlOutput {
+  const page = publicDashboardPageForRequest(event, deploymentMode());
+  const title = page === "publicDashboard"
+    ? "Dashboard Vaccine - ภาพรวมผู้บริหาร"
+    : "Dashboard Vaccine - ทะเบียนตั้งต้น";
+  return HtmlService.createHtmlOutputFromFile(page).setTitle(title);
+}
+
+const serverFunctions = {
   doGet,
   provisionBaselineTables,
   stageBaselineRows,
   approveBaselineBatch,
   confirmBaselineBatch,
   getBaselineAdminModel,
-});
+  getPublicDashboardModel,
+} as const;
+
+export function serverFunctionMap(mode: DeploymentMode): Record<string, unknown> {
+  return Object.fromEntries(exposedServerFunctionNames(mode).map((name) => [name, serverFunctions[name]]));
+}
+
+Object.assign(globalThis, serverFunctionMap(deploymentMode()));
