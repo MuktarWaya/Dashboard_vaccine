@@ -22,12 +22,6 @@ The public aggregate web app must run as the deploying user and allow anonymous 
 }
 ```
 
-Set Script Properties for the public deployment:
-
-```text
-DASHBOARD_DEPLOYMENT_MODE=PUBLIC
-```
-
 The staff web app must run as the accessing user and stay domain-restricted. Build it with `npm run build:staff` and use `appsscript.staff.json`:
 
 ```json
@@ -39,13 +33,9 @@ The staff web app must run as the accessing user and stay domain-restricted. Bui
 }
 ```
 
-Set Script Properties for the staff deployment:
+Deployment mode is embedded into the bundled `Code.js` at build time. Do not use Script Properties to switch between public and staff behavior in the same pushed artifact.
 
-```text
-DASHBOARD_DEPLOYMENT_MODE=STAFF
-```
-
-Staff operations still enforce their own role checks after the staff page loads. In public mode, only `doGet` and `getPublicDashboardModel` are exposed to `google.script.run`; staff import, approval, confirmation, provisioning, and admin-model functions are not assigned to the public server surface.
+Staff operations still enforce their own role checks after the staff page loads. In public builds, only `doGet` and `getPublicDashboardModel` are exposed to `google.script.run`; staff import, approval, confirmation, provisioning, and admin-model functions are not assigned to the public server surface.
 
 ## Public Data Rules
 
@@ -68,7 +58,14 @@ npm run build
 npm run build:staff
 ```
 
-Confirm `dist/publicDashboard.html`, `dist/staffAccess.html`, and `dist/adminBaseline.html` exist before running `npm run push` for the target deployment.
+Confirm `dist/publicDashboard.html`, `dist/staffAccess.html`, and `dist/adminBaseline.html` exist before pushing the target deployment.
+
+Push the target deployment with the matching command:
+
+```powershell
+npm run push:public
+npm run push:staff
+```
 
 In a Codex worktree on Google Drive, `npm install` can be slow or fail to finish. If dependencies are unavailable but the main checkout already has them, use a temporary dependency path for build verification:
 

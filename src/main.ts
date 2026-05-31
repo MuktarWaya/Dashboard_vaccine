@@ -17,6 +17,7 @@ export function applicationInfo() {
 
 type AppsScriptGetEvent = { parameter?: Record<string, string | undefined> };
 export type DeploymentMode = "PUBLIC" | "STAFF";
+declare const __DASHBOARD_DEPLOYMENT_MODE__: DeploymentMode;
 
 const PUBLIC_SERVER_FUNCTIONS = ["doGet", "getPublicDashboardModel"] as const;
 const STAFF_SERVER_FUNCTIONS = [
@@ -181,8 +182,9 @@ function getPublicDashboardModel() {
 }
 
 function deploymentMode(): DeploymentMode {
-  const mode = PropertiesService.getScriptProperties().getProperty("DASHBOARD_DEPLOYMENT_MODE");
-  return mode === "STAFF" ? "STAFF" : "PUBLIC";
+  return typeof __DASHBOARD_DEPLOYMENT_MODE__ !== "undefined" && __DASHBOARD_DEPLOYMENT_MODE__ === "STAFF"
+    ? "STAFF"
+    : "PUBLIC";
 }
 
 function doGet(event?: AppsScriptGetEvent): GoogleAppsScript.HTML.HtmlOutput {
@@ -207,6 +209,4 @@ export function serverFunctionMap(mode: DeploymentMode): Record<string, unknown>
   return Object.fromEntries(exposedServerFunctionNames(mode).map((name) => [name, serverFunctions[name]]));
 }
 
-if ("PropertiesService" in globalThis) {
-  Object.assign(globalThis, serverFunctionMap(deploymentMode()));
-}
+Object.assign(globalThis, serverFunctionMap(deploymentMode()));

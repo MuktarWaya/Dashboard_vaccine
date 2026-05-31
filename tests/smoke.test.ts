@@ -31,6 +31,7 @@ describe("Dashboard Vaccine scaffold", () => {
     expect(publicDashboardPageForRequest({ parameter: { page: "staff" } }, "PUBLIC")).toBe("staffAccess");
     expect(exposedServerFunctionNames("PUBLIC")).toEqual(["doGet", "getPublicDashboardModel"]);
     expect(Object.keys(serverFunctionMap("PUBLIC")).sort()).toEqual(["doGet", "getPublicDashboardModel"]);
+    expect(Object.keys(serverFunctionMap("PUBLIC"))).not.toContain("provisionBaselineTables");
   });
 
   it("routes staff users to the operational baseline page in staff deployment mode", () => {
@@ -65,5 +66,15 @@ describe("Dashboard Vaccine scaffold", () => {
       executeAs: "USER_ACCESSING",
       access: "DOMAIN",
     });
+  });
+
+  it("keeps public and staff push commands on matching build targets", () => {
+    const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
+      scripts: Record<string, string>;
+    };
+
+    expect(packageJson.scripts["push:public"]).toBe("npm run build && clasp push");
+    expect(packageJson.scripts["push:staff"]).toBe("npm run build:staff && clasp push");
+    expect(packageJson.scripts.push).toBe("npm run push:public");
   });
 });

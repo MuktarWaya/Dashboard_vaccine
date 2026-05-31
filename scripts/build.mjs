@@ -13,6 +13,9 @@ await build({
   bundle: true,
   format: "iife",
   target: "es2020",
+  define: {
+    __DASHBOARD_DEPLOYMENT_MODE__: JSON.stringify(staffMode ? "STAFF" : "PUBLIC"),
+  },
   banner: {
     js: "// Dashboard Vaccine Apps Script bundle",
   },

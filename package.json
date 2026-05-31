@@ -8,7 +8,9 @@
     "test:watch": "vitest",
     "build": "node scripts/build.mjs",
     "build:staff": "node scripts/build.mjs --staff",
-    "push": "npm run build && clasp push"
+    "push": "npm run push:public",
+    "push:public": "npm run build && clasp push",
+    "push:staff": "npm run build:staff && clasp push"
   },
   "devDependencies": {
     "@google/clasp": "^3.3.0",
