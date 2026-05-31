@@ -33,11 +33,15 @@ export function publicDashboardPageForRequest(
   event?: AppsScriptGetEvent,
   mode: DeploymentMode = "PUBLIC",
 ): "publicDashboard" | "adminBaseline" | "staffAccess" {
+  if (mode === "STAFF") {
+    return "adminBaseline";
+  }
+
   if (event?.parameter?.page !== "staff") {
     return "publicDashboard";
   }
 
-  return mode === "STAFF" ? "adminBaseline" : "staffAccess";
+  return "staffAccess";
 }
 
 export function exposedServerFunctionNames(mode: DeploymentMode): readonly string[] {

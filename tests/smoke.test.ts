@@ -35,6 +35,7 @@ describe("Dashboard Vaccine scaffold", () => {
   });
 
   it("routes staff users to the operational baseline page in staff deployment mode", () => {
+    expect(publicDashboardPageForRequest(undefined, "STAFF")).toBe("adminBaseline");
     expect(publicDashboardPageForRequest({ parameter: { page: "staff" } }, "STAFF")).toBe("adminBaseline");
     expect(exposedServerFunctionNames("STAFF")).toEqual([
       "doGet",
